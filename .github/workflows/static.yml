@@ -1,28 +1,28 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Deploys the landing page (docs/) and the Flutter web app (at /app/) to GitHub Pages
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
+env:
+  FLUTTER_VERSION: '3.32.8'
+  API_URL: 'https://fcrowns.centroid.is'
+  WS_URL: 'wss://fcrowns.centroid.is/ws'
+  # Pages serves this repo under /<repo>/, and the app lives under /app/ inside that
+  BASE_HREF: '/fivesuitsrummy/app/'
+
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
     environment:
       name: github-pages
@@ -31,12 +31,38 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Build Flutter web
+        run: |
+          cd app
+          flutter pub get
+          flutter build web --release \
+            --base-href "${{ env.BASE_HREF }}" \
+            --dart-define=API_URL=${{ env.API_URL }} \
+            --dart-define=WS_URL=${{ env.WS_URL }}
+
+      - name: Assemble site
+        run: |
+          mkdir -p site
+          cp -r docs/. site/
+          cp -r app/build/web site/app
+          touch site/.nojekyll
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './docs'
+          path: './site'
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
