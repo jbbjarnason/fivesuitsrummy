@@ -31,7 +31,7 @@ android {
 
     defaultConfig {
         applicationId = "is.centroid.fcrown"
-        minSdk = flutter.minSdkVersion
+        minSdk = 23 // androidx.core 1.18+ requires 23
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
