@@ -161,7 +161,10 @@ class _ConnectionIndicator extends StatelessWidget {
 
 /// Video widget for active player
 class ActivePlayerVideo extends ConsumerStatefulWidget {
-  const ActivePlayerVideo({super.key});
+  final double width;
+  final double height;
+
+  const ActivePlayerVideo({super.key, this.width = 140, this.height = 180});
 
   @override
   ConsumerState<ActivePlayerVideo> createState() => _ActivePlayerVideoState();
@@ -191,8 +194,8 @@ class _ActivePlayerVideoState extends ConsumerState<ActivePlayerVideo> {
     // Show reconnect button if disconnected
     if (!livekit.isConnected) {
       return Container(
-        width: 140,
-        height: 180,
+        width: widget.width,
+        height: widget.height,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -230,8 +233,8 @@ class _ActivePlayerVideoState extends ConsumerState<ActivePlayerVideo> {
 
     if (videoTrack == null) {
       return Container(
-        width: 140,
-        height: 180,
+        width: widget.width,
+        height: widget.height,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -256,8 +259,8 @@ class _ActivePlayerVideoState extends ConsumerState<ActivePlayerVideo> {
     }
 
     return Container(
-      width: 140,
-      height: 180,
+      width: widget.width,
+      height: widget.height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Theme.of(context).dividerColor),

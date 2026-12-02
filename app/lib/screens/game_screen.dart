@@ -688,40 +688,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                   return _buildGameEndScreen(game);
                 }
 
-                return Column(
-                  children: [
-                    // Scrollable content
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            // Game info (turn status)
-                            _buildGameInfo(game),
-                            // Draw piles and active player video
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Active player video
-                                const ActivePlayerVideo(),
-                                const SizedBox(width: 16),
-                                // Draw piles
-                                _buildDrawPiles(game),
-                              ],
-                            ),
-                            // Table melds (all players' melds - for lay off)
-                            _buildTableMelds(game),
-                            // My melds staging area
-                            if (_meldIndices.isNotEmpty) _buildMeldsStaging(game),
-                            // My hand
-                            _buildMyHand(game),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Action buttons (fixed at bottom)
-                    _buildActionButtons(game),
-                  ],
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= _wideLayoutBreakpoint) {
+                      return _buildWideLayout(game);
+                    }
+                    return _buildCompactLayout(game);
+                  },
                 );
               },
             ),
@@ -739,6 +712,116 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               _buildKickedOverlay(game),
             // Connection lost overlay
             _buildConnectionOverlay(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Width at or above which the two-pane desktop layout is used.
+  static const double _wideLayoutBreakpoint = 900;
+
+  /// Phone / narrow layout: everything stacked vertically and scrollable,
+  /// with the action buttons pinned to the bottom.
+  Widget _buildCompactLayout(game) {
+    return Column(
+      children: [
+        // Scrollable content
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                // Game info (turn status)
+                _buildGameInfo(game),
+                // Draw piles and active player video
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Active player video
+                    const ActivePlayerVideo(),
+                    const SizedBox(width: 16),
+                    // Draw piles
+                    _buildDrawPiles(game),
+                  ],
+                ),
+                // Table melds (all players' melds - for lay off)
+                _buildTableMelds(game),
+                // My melds staging area
+                if (_meldIndices.isNotEmpty) _buildMeldsStaging(game),
+                // My hand
+                _buildMyHand(game),
+              ],
+            ),
+          ),
+        ),
+        // Action buttons (fixed at bottom)
+        _buildActionButtons(game),
+      ],
+    );
+  }
+
+  /// Desktop / wide layout: table on the left (video, draw piles, table
+  /// melds), my hand and actions on the right. Content is capped at a
+  /// comfortable max width and centered so it doesn't sprawl on huge screens.
+  Widget _buildWideLayout(game) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1400),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Left pane: the table
+            Expanded(
+              flex: 5,
+              child: Column(
+                children: [
+                  _buildGameInfo(game),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const ActivePlayerVideo(width: 240, height: 320),
+                              const SizedBox(width: 24),
+                              _buildDrawPiles(game),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          _buildTableMelds(game, wrap: true),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
+            // Right pane: my hand
+            Expanded(
+              flex: 6,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_meldIndices.isNotEmpty) _buildMeldsStaging(game),
+                          _buildMyHand(game),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildActionButtons(game),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -1232,7 +1315,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
-  Widget _buildTableMelds(game) {
+  Widget _buildTableMelds(game, {bool wrap = false}) {
     final myId = ref.read(authProvider).userId;
     final players = game.players as List<Map<String, dynamic>>;
     final canLayOff = game.isMyTurn &&
@@ -1300,10 +1383,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: allMelds.map((meld) {
+          Builder(builder: (context) {
+            final meldWidgets = allMelds.map((meld) {
                 final isSelected = _layOffTargetPlayerIndex == meld.playerIndex &&
                     _layOffTargetMeldIndex == meld.meldIndex;
 
@@ -1378,9 +1459,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     ),
                   ),
                 );
-              }).toList(),
-            ),
-          ),
+              }).toList();
+
+            if (wrap) {
+              return Wrap(runSpacing: 8, children: meldWidgets);
+            }
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: meldWidgets),
+            );
+          }),
         ],
       ),
     );
